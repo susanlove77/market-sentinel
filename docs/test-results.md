@@ -2,7 +2,43 @@
 
 2026-12-30 KST · Windows · Edge 159 headless · 임시 프로필과 로컬 file URL에서 파일 읽기를 허용했다. DevTools Protocol로 DOM, 저장소, Network, Runtime과 Log를 확인했다. 배포 환경과 실기기 검사는 포함하지 않는다.
 
-과제 기준 27건은 T04-checklist.md에 집계했다. 아래 개발 테스트와 추가 결함은 별도이며 공식 fixture 결과로 합산하지 않는다.
+현재 [35개 기준](T04-checklist.md)의 로컬 판정은 PASS 20, PENDING 15다. 아래 공식 실행과 이전 개발용 기록을 구분한다.
+
+## 공식 fixture 1.1.0 최종 회귀 검사
+
+공개 계약 2.0.0, Edge 임시 세션에서 Diagnostics 버튼을 클릭했다. 초기화 제외 27회 입력했다. 공식 JSON의 expected는 검사에만 사용했다. 실제 앱은 공식 참조 어댑터가 transport 및 payload로 계산한 결과를 표시한다.
+
+| 공식 ID | 판정 | 관찰한 상태와 결과 |
+|---|---|---|
+| T04-NORMAL-D1-A | PASS | FRESH / none · 100 pt · 1건. 원문·저장·화면 일치. ALEPH 결정론 replay, 출처 08시 59분, 조회 09시 KST |
+| T04-NORMAL-D1-B | PASS | FRESH / none · 105 pt · 동일 ID 1건. 출처 시각 null, 최초 조회 유지, 마지막 조회 18시 KST |
+| T04-NORMAL-D2 | PASS | FRESH / none · 120 pt · 2건 · +15 pt |
+| T04-TIMEOUT | PASS | STALE / timeout · 잠시 후 재시도 |
+| T04-AUTH-401 | PASS | STALE / auth · 외부 API 권한 확인 |
+| T04-RATE-429 | PASS | STALE / rate_limit · 제한 이후 재시도, Retry-After 60초 |
+| T04-OFFLINE | PASS | STALE / offline · 네트워크 연결 확인 |
+| T04-SCHEMA-BREAK | PASS | STALE / schema_error · 응답 형식 확인 |
+| T04-RECOVER-D2 | PASS | TIMEOUT 직후 재시도 버튼으로 FRESH / none · 120 pt · 1→2건, +15 pt |
+
+- 초기화 → A → B → D2와 별도로 A → B → B에서 1건 유지. 2026-08-24 ID는 demo-aleph-demo-index-2026-08-24로 동일하다. 2026-08-25 행은 복구 뒤 D2를 재생해도 추가 중복이 없다.
+- 장애마다 초기화 → A → B → 장애 1개를 실행했다. 매번 105 pt와 1건, 저장 행과 현재 정상값 전체가 불변이었다. STALE 표시·오류·대응 안내와 활성 재시도 버튼을 확인했다.
+- 9개 외부 구조와 실행 중 정상값 및 상태를 제공 스키마의 사용 규칙에 맞춰 대조했다. SCHEMA-BREAK의 문자열 105는 거부됐다. 범용 JSON Schema 검증기 인증은 아니다.
+- 실제 조회와 공식 재생 모두 참조 어댑터의 applySuccessfulReading을 거친다. 평가 상태는 별도 메모리이며 초기화 후 0건·빈 로그를 확인했다. 실제 상태·캐시·일별 배열과 화면 표는 합성 실행 전후 동일했다.
+
+### 공식 연동 후 실조회 및 화면
+
+| 항목 | 결과 | 관찰값 |
+|---|---|---|
+| 최초 조회 | PASS | Upbit HTTP 200 · ₩65,440,000 · 66 ms · FRESH, 스키마 PASS. 출처·조회 2026-12-30 14시 39분 44초 Asia/Seoul |
+| 수동 새로고침 | PASS | HTTP 200 · ₩65,432,000 · 20 ms · FRESH. 두 응답 모두 trade_price, 캐시, 화면 일치. 같은 날짜 실시간 메모리 1행 |
+| Audit | PASS | 12월 30일 ₩65,018,000 원본·저장·화면 일치, 중복 없음. 두 번째 실제 기록 및 변화량 PENDING |
+| 메뉴·반응형 | PASS | 1920×1080, 1366×768, 390×844의 세 메뉴 전환 및 캡처. 문서와 검사한 버튼·주요 값·셀·카드 폭 초과 0건, 모바일 합성 표 저장값 라벨 확인 |
+| 콘솔 | PASS | Runtime 예외 및 콘솔·Log 오류 0건. 외부 장애 요청 없음 |
+| 파일 보존 | PASS | 실제 파일 두 개 모두 아래 최초 SHA-256과 동일. t04_day 생성·편집 없음 |
+
+## 이전 개발용 검사 이력
+
+이하 2099년 사례와 종전 오류 코드는 공식 연동 전 기록이다. 현행 판정에 사용하지 않는다.
 
 ## 정상 조회와 보존 기록
 

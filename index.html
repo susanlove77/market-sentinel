@@ -5,27 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MARKET SENTINEL</title>
     <link rel="stylesheet" href="style.css">
+    <!-- 공식 CommonJS 어댑터의 내보내기만 브라우저에 연결한다. -->
+    <script>window.module = { exports: {} };</script>
+    <script src="fixtures/aleph-t04/adapter-reset.example.js"></script>
+    <script>
+        const t04 = window.module.exports;
+        delete window.module;
+    </script>
     <script src="app.js" defer></script>
 </head>
 <body>
 
     <aside class="sidebar">
         <div class="brand">
-            <div class="logo">M</div>
-            <span>MARKET<br>SENTINEL</span>
+            <svg class="icon logo" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 21 5v6q0 7-9 11-9-4-9-11V5Z M6 12h2l1.5-3 3 6 2-6 1.5 3h2"/></svg>
+            <span>MARKET<span>SENTINEL</span></span>
         </div>
 
         <nav class="navigation">
             <button class="nav-button active" data-page="overview">
-                ▦ Overview
+                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Overview
             </button>
 
             <button class="nav-button" data-page="diagnostics">
-                ◇ Diagnostics
+                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg> Diagnostics
             </button>
 
             <button class="nav-button" data-page="audit">
-                ≡ Audit
+                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2h11l5 5v15H4zM14 2v6h6M8 12h8m-8 4h8M8 8h2"/></svg> Audit
             </button>
         </nav>
     </aside>
@@ -34,13 +41,14 @@
         <header class="header">
             <div>
                 <h1 id="page-title">Market Data Monitoring</h1>
-                <p>금융 데이터 모니터링</p>
+                <span class="live-label">실제 API · Upbit</span>
             </div>
 
             <div class="header-actions">
+                <span class="api-label">실제 API</span>
                 <span id="status" class="status loading">LOADING</span>
                 <button id="refresh-button" class="refresh-button">
-                    ↻ 새로고침
+                    <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.5 6M20 4v6h-6"/></svg> 새로고침
                 </button>
             </div>
         </header>
@@ -51,8 +59,10 @@
 
             <article class="panel price-panel">
                 <div>
-                    <h2>BTC / KRW</h2>
-                    <p id="price-note">최근 체결 가격</p>
+                    <div class="pair">
+                        <h2>BTC / KRW</h2>
+                        <span id="price-note">최근 체결 가격</span>
+                    </div>
                     <strong id="current-price" class="price">—</strong>
                     <p id="price-change">비교 기록 없음</p>
                 </div>
@@ -65,21 +75,25 @@
 
             <section class="metrics">
                 <article class="panel metric">
+                    <svg class="icon metric-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0v14a9 3.5 0 0 0 18 0V5M3 12a9 3.5 0 0 0 18 0"/></svg>
                     <label>API 응답 시간</label>
                     <strong id="response-time">—</strong>
                 </article>
 
                 <article class="panel metric">
+                    <svg class="icon metric-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16q2 0 2 2v13q0 2-2 2H4q-2 0-2-2V7q0-2 2-2M7 2v5m10-5v5M2 10h20"/></svg>
                     <label>마지막 정상 조회</label>
                     <strong id="last-success">—</strong>
                 </article>
 
                 <article class="panel metric">
+                    <svg class="icon metric-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 6V2M9 2h6m3 6 2-2m-8 8 3-4"/></svg>
                     <label>데이터 경과 시간</label>
                     <strong id="data-age">—</strong>
                 </article>
 
                 <article class="panel metric">
+                    <svg class="icon metric-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7"/></svg>
                     <label>응답 스키마 검증</label>
                     <strong id="schema-status">미검증</strong>
                 </article>
@@ -87,7 +101,7 @@
 
             <section class="middle-grid">
                 <article class="panel">
-                    <h2>일별 가격 변화</h2>
+                    <h2>일별 체결 가격 (BTC / KRW)</h2>
 
                     <canvas
                         id="price-chart"
@@ -106,7 +120,7 @@
                             <a href="https://api.upbit.com/v1/ticker?markets=KRW-BTC"
                                target="_blank"
                                rel="noopener noreferrer">
-                                Upbit Public API
+                                Upbit Public API <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L11 13M10 5H4v15h15v-6"/></svg>
                             </a>
                         </dd>
 
@@ -138,8 +152,8 @@
                         <thead>
                             <tr>
                                 <th>날짜 (KST)</th>
-                                <th>저장 가격</th>
-                                <th>변화량</th>
+                                <th>저장 가격 (BTC / KRW)</th>
+                                <th>전일 대비 변화량</th>
                                 <th>출처</th>
                                 <th>조회 시각</th>
                             </tr>
@@ -162,11 +176,11 @@
             <article class="panel">
                 <div class="section-header">
                     <h2>Diagnostics — 장애 진단</h2>
-                    <span class="test-badge">DEV TEST MODE</span>
+                    <span class="test-badge">ALEPH T04 · FIXTURE MODE</span>
                 </div>
 
                 <p>
-                    자체 개발용 합성 데이터입니다.
+                    ALEPH T04 공식 합성 데이터입니다.
                     실제 API 및 실제 일별 기록에는 영향을 주지 않습니다.
                 </p>
             </article>
@@ -198,11 +212,14 @@
 
                 <div class="diag-buttons">
                     <button data-case="d1a">
-                        DEV-D1-A 정상 조회
+                        NORMAL-D1-A 정상 조회
                     </button>
 
                     <button data-case="d1b">
-                        DEV-D1-B 같은 날짜 조회
+                        NORMAL-D1-B 같은 날짜 조회
+                    </button>
+                    <button data-case="d2">
+                        NORMAL-D2 다음 날짜 조회
                     </button>
                 </div>
             </article>
@@ -212,7 +229,7 @@
 
                 <div class="diag-buttons">
                     <button data-case="timeout">응답 지연</button>
-                    <button data-case="denied">401 / 403 접근 거부</button>
+                    <button data-case="denied">401 접근 거부</button>
                     <button data-case="rate">429 호출 제한</button>
                     <button data-case="offline">오프라인</button>
                     <button data-case="schema">응답 형식 변경</button>
@@ -236,7 +253,7 @@
                         class="recover-button"
                         data-case="recover"
                         disabled>
-                        재시도 및 복구 (DEV-RECOVER-D2)
+                        재시도 및 복구 (RECOVER-D2)
                     </button>
 
                     <button data-case="reset">
@@ -247,6 +264,8 @@
 
             <article class="panel diag-panel">
                 <h2>합성 일별 기록</h2>
+                <p id="diag-reading"></p>
+                <p id="diag-delta"></p>
 
                 <div class="table-wrap">
                     <table>
@@ -370,7 +389,7 @@
                     <dd>미검증</dd>
 
                     <dt>공식 fixture 검증</dt>
-                    <dd class="stale">자료 확보 대기</dd>
+                    <dd>공식 자료 17개 검증 결과 · <a href="docs/asset-verification.md">검증 기록</a></dd>
 
                     <dt>데이터 저장 구분</dt>
                     <dd>실제 기록 / 합성 테스트 분리</dd>

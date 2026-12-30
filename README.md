@@ -50,9 +50,27 @@ MARKET SENTINEL은 외부 금융 데이터를 수집하고,
 
 ## 개발 상태
 
-현재 기획 및 프로젝트 초기 구성 단계입니다.
+실제 Upbit 조회와 공식 합성 재생을 지원합니다. 프로젝트 루트를 정적 HTTP 서버로 열고
+index.html에 접속하세요. 파일을 직접 열면 브라우저가 JSON 요청을 차단할 수 있습니다.
+실제 두 날짜 및 봉인 영수증 검증과 공개 제출은 대기 중입니다.
 
 ## 테스트 자료
 
-ALEPH T04 공식 합성 fixture는 자료 확보 후
-원본 그대로 별도 폴더에 보관할 예정입니다.
+출처는 **ALEPH T04 공개 합성 fixture, 원본 그대로**입니다.
+[공식 README](fixtures/aleph-t04/README.md)와 [공개 계약](fixtures/aleph-t04/public-contract.json)을 참고하세요.
+공개 패키지 ID는 `aleph-t04-real-information-board-public-contract-v2`이며 계약 2.0.0, fixture 1.1.0을 사용합니다.
+현재 판정은 [공식 35개 기준](docs/T04-checklist.md)을 따릅니다. MVP의 초기 기준 목록보다 이 표가 우선합니다.
+
+## 짧은 확인 방법
+
+1. 위치 — Overview에서 실제 Upbit 상태를 확인한 뒤 Diagnostics의 ALEPH T04 합성 모드로 이동합니다.
+2. 절차 — ① 테스트 초기화 후 D1-A와 D1-B를 순서대로 누릅니다. ② 응답 지연을 누릅니다. ③ 재시도 및 복구를 누릅니다.
+3. 통과 — 지연 직후 STALE / timeout, 105 pt, 1건을 유지합니다. 복구 후 FRESH / none, 120 pt, 2건, +15 pt가 표시됩니다.
+4. 실패 — 정상값이 사라지거나 기록이 중복되거나 복구 뒤에도 STALE이 남으면 실패입니다. 파일 로드 오류는 별도 안내됩니다.
+
+## 검증 범위
+
+- 정상 D2는 초기화 후 D1-A → D1-B → D2로 확인합니다. 각 장애는 초기화 후 D1-A → D1-B부터 다시 시작합니다.
+- 상단 상태와 새로고침은 실제 API용입니다. Diagnostics의 pt 값과 로그는 메모리에서만 유지하며 초기화로 지울 수 있습니다.
+- 실제 심사용 기록은 data/daily-records.json과 data/raw/에 보존합니다. 합성 날짜와 실제 날짜를 합산하지 않습니다.
+- [공식 파일 검증](docs/asset-verification.md) · [실행 결과](docs/test-results.md) · [보안 검사](docs/secret-scan.md)

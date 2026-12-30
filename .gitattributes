@@ -1,0 +1,2 @@
+# Preserve the original ALEPH package bytes on checkout.
+fixtures/aleph-t04/** -text

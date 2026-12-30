@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 
 let records = [];
 let lastGood = null;
+let liveState = t04.resetEvaluationState();
 
 const won = (value) =>
     "₩" + Number(value).toLocaleString("ko-KR");
@@ -110,7 +111,7 @@ function requestError(code, message) {
 // 오류별 다음 조치
 const errorActions = {
     timeout: "응답 지연: 잠시 후 다시 시도하세요.",
-    access_denied: "접근 거부: 외부 API 접근 권한을 확인하세요.",
+    auth: "접근 거부: 외부 API 접근 권한을 확인하세요.",
     rate_limit: "호출 제한: 제한 시간이 지난 후 재시도하세요.",
     offline: "오프라인: 네트워크 연결 상태를 확인하세요.",
     schema_error: "스키마 오류: API 응답 형식을 확인하세요.",
@@ -120,7 +121,7 @@ const errorActions = {
 // HTTP 상태 및 JSON 형식에 따른 오류 분류
 async function validateTickerResponse(response) {
     if (response.status === 401 || response.status === 403) {
-        throw requestError("access_denied", "API 접근 거부");
+        throw requestError("auth", "API 접근 거부");
     }
 
     if (response.status === 429) {
@@ -161,6 +162,42 @@ async function validateTickerResponse(response) {
     return ticker;
 }
 
+// 실시간 캐시와 심사용 일별 JSON을 분리한다. 공식 runFixture도 내부에서
+// applySuccessfulReading으로 검증한 뒤 signal_id + KST 날짜로 갱신한다.
+function storeLiveTicker(ticker, responseMs) {
+    const fetched = new Date().toISOString();
+    const reading = {
+        signal_id: "upbit.krw-btc",
+        normalized_value: ticker.trade_price,
+        unit: "KRW",
+        source_name: "Upbit Public API",
+        source_url: API_URL,
+        source_time: new Date(ticker.trade_timestamp).toISOString(),
+        fetched_at: fetched,
+        record_timezone: "Asia/Seoul",
+        record_date: t04.kstDate(fetched)
+    };
+    try {
+        liveState = t04.applySuccessfulReading(liveState, reading);
+    } catch {
+        throw requestError("schema_error", "실제 조회값 정규화 실패");
+    }
+    const saved = liveState.current_reading;
+    return {
+        market: ticker.market,
+        value: saved.normalized_value,
+        unit: saved.unit,
+        source: saved.source_name,
+        source_url: saved.source_url,
+        source_time: saved.source_time,
+        retrieved_at: saved.fetched_at,
+        timezone: saved.record_timezone,
+        date: saved.record_date,
+        response_ms: responseMs,
+        data_type: "real"
+    };
+}
+
 // 실제 API 조회
 async function refreshData() {
     const button = $("refresh-button");
@@ -183,18 +220,7 @@ async function refreshData() {
 
         const ticker = await validateTickerResponse(response);
 
-        const record = {
-            market: "KRW-BTC",
-            value: ticker.trade_price,
-            unit: "KRW",
-            source: "Upbit Public API",
-            source_url: API_URL,
-            source_time: new Date(ticker.trade_timestamp).toISOString(),
-            retrieved_at: new Date().toISOString(),
-            timezone: "Asia/Seoul",
-            response_ms: Math.round(performance.now() - start),
-            data_type: "real"
-        };
+        const record = storeLiveTicker(ticker, Math.round(performance.now() - start));
 
         lastGood = record;
 
@@ -217,6 +243,9 @@ async function refreshData() {
             ? "TIMEOUT"
             : String(error.code || (navigator.onLine ? "NETWORK_ERROR" : "OFFLINE")).toUpperCase();
 
+        if (t04.ERROR_CODES.includes(code.toLowerCase())) {
+            liveState = t04.applyError(liveState, code.toLowerCase());
+        }
         $("schema-status").textContent =
             code === "SCHEMA_ERROR" ? "FAIL" : "미검증";
 
@@ -343,7 +372,7 @@ function drawChart() {
 
     const context = canvas.getContext("2d");
     const width = canvas.clientWidth;
-    const height = 230;
+    const height = canvas.clientHeight;
     const ratio = window.devicePixelRatio || 1;
 
     canvas.width = width * ratio;
@@ -352,38 +381,61 @@ function drawChart() {
     context.scale(ratio, ratio);
     context.clearRect(0, 0, width, height);
 
+    const fontSize = width < 500 ? 12 : Math.min(17, Math.round(width / 55) + 1);
+    const font = fontSize + "px 'Segoe UI', sans-serif";
+    context.font = font;
     if (!records.length) {
         context.fillStyle = "#94a3b8";
         context.textAlign = "center";
         context.fillText("아직 기록이 없습니다.", width / 2, height / 2);
+        $("chart-note").textContent = "";
         return;
     }
 
     const values = records.map((record) => record.value);
 
-    const padding = 45;
-    const min = Math.min(...values) * 0.99;
-    const max = Math.max(...values) * 1.01;
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    // 가격 구간에 맞춰 1, 2, 5 단위로 눈금을 반올림한다.
+    const target = Math.max((high - low) / 3, high * 0.002);
+    const magnitude = 10 ** Math.floor(Math.log10(target));
+    const step = [1, 2, 5, 10].find(n => n * magnitude >= target) * magnitude;
+    const mid = Math.round((low + high) / 2 / step) * step;
+    const max = mid + 2 * step;
+    const left = Math.ceil(context.measureText(won(max)).width) + 12;
+    const right = width - 4;
+    const top = 42;
+    const bottom = height - 28;
+    const plotWidth = right - left;
 
-    const points = records.map((record, index) => ({
-        x: records.length === 1
-            ? width / 2
-            : padding + index * ((width - padding * 2) / (records.length - 1)),
-        y: padding +
-            (max - record.value) / (max - min) * (height - padding * 2),
-        record
-    }));
-
-    context.strokeStyle = "#29394e";
-
-    for (let i = 0; i < 5; i++) {
-        const y = padding + i * (height - padding * 2) / 4;
-
+    context.strokeStyle = "#485469";
+    context.fillStyle = "#e0ebf8";
+    context.textAlign = "right";
+    context.setLineDash([4, 4]);
+    for (let i = 0; i <= 4; i++) {
+        const y = top + i * (bottom - top) / 4;
+        context.fillText(won(Math.round(max - i * step)), left - 12, y + 4);
         context.beginPath();
-        context.moveTo(padding, y);
-        context.lineTo(width - padding, y);
+        context.moveTo(left, y);
+        context.lineTo(right, y);
         context.stroke();
     }
+    context.setLineDash([]);
+    context.strokeStyle = "#bfcfe0";
+    context.beginPath();
+    context.moveTo(left, top);
+    context.lineTo(left, bottom);
+    context.lineTo(right, bottom);
+    context.stroke();
+
+    const inset = plotWidth / 4;
+    const points = records.map((record, index) => ({
+        x: records.length === 1
+            ? left + plotWidth / 2
+            : left + inset + index * (plotWidth - 2 * inset) / (records.length - 1),
+        y: top + (max - record.value) / (4 * step) * (bottom - top),
+        record
+    }));
 
     if (points.length > 1) {
         context.beginPath();
@@ -398,19 +450,28 @@ function drawChart() {
         context.stroke();
     }
 
-    points.forEach((point) => {
+    context.textAlign = "center";
+    points.forEach(({ x, y, record }) => {
         context.fillStyle = "#2dd4bf";
         context.beginPath();
-        context.arc(point.x, point.y, 5, 0, Math.PI * 2);
+        context.arc(x, y, 6, 0, Math.PI * 2);
         context.fill();
+        context.strokeStyle = "#ccfffa";
+        context.lineWidth = 1;
+        context.stroke();
 
-        context.font = "12px Arial";
-        context.textAlign = "center";
+        const labelWidth = Math.min(fontSize * 9, plotWidth / records.length - 4);
+        context.fillStyle = "#0b111c";
+        context.strokeStyle = "#2dd4bf";
+        context.beginPath();
+        context.roundRect(x - labelWidth / 2, y - 40, labelWidth, 27, 6);
+        context.fill();
+        context.stroke();
+        context.font = "bold " + font;
         context.fillStyle = "#f1f5f9";
-        context.fillText(won(point.record.value), point.x, point.y - 14);
-
-        context.fillStyle = "#94a3b8";
-        context.fillText(point.record.date, point.x, height - 12);
+        context.fillText(won(record.value), x, y - 22, labelWidth - 8);
+        context.font = font;
+        context.fillText(record.date, x, height - 6, labelWidth);
     });
 
     $("chart-note").textContent = records.length === 1
@@ -460,273 +521,108 @@ setInterval(updateAge, 1000);
 
 initialize();
 
-/* ======================================
-   Diagnostics - 개발용 합성 응답 테스트
-   실제 API 및 실제 저장 데이터와 분리
-====================================== */
-
-function newDiagnosticState() {
-    return {
-        status: "IDLE",
-        errorCode: "none",
-        lastGood: null,
-        records: new Map(),
-        logs: [],
-        message: "정상 응답을 먼저 재생하세요."
-    };
-}
-
-let diagnostic = newDiagnosticState();
-let diagnosticBusy = false;
-
-// 자체 합성 시계: 실제 조회 날짜가 아님
-const mockCases = {
-    d1a: {
-        date: "2099-01-01T09:00:00+09:00",
-        price: 100000000
-    },
-    d1b: {
-        date: "2099-01-01T10:00:00+09:00",
-        price: 101000000
-    },
-    recover: {
-        date: "2099-01-02T09:00:00+09:00",
-        price: 103000000
-    }
+// Diagnostics는 같은 공식 저장 함수를 사용하되 평가 상태를 메모리에만 둔다.
+const fixtureNames = {
+    d1a: "normal-d1-a", d1b: "normal-d1-b", d2: "normal-d2",
+    timeout: "timeout", denied: "auth-401", rate: "rate-429",
+    offline: "offline", schema: "schema-break", recover: "recover-d2"
 };
+let diagnostic = t04.resetEvaluationState();
+let diagnosticBusy = false;
+const diagnosticLogs = [];
 
-// 합성 정상 HTTP 응답 생성
-function makeMockResponse(mock) {
-    return new Response(JSON.stringify([
-        {
-            market: "KRW-BTC",
-            trade_price: mock.price,
-            trade_timestamp: new Date(mock.date).getTime()
-        }
-    ]), {
-        status: 200,
-        headers: {
-            "Content-Type": "application/json"
-        }
-    });
-}
-
-// 개발용 테스트 어댑터
-async function mockAdapter(testCase) {
-    if (mockCases[testCase]) {
-        return makeMockResponse(mockCases[testCase]);
-    }
-
-    switch (testCase) {
-        case "timeout":
-            return new Promise((resolve) => {
-                setTimeout(() => {
-                    resolve(makeMockResponse(mockCases.d1b));
-                }, 1200);
-            });
-
-        case "denied":
-            return new Response(null, { status: 403 });
-
-        case "rate":
-            return new Response(null, { status: 429 });
-
-        case "offline":
-            throw requestError(
-                "offline",
-                "합성 네트워크 연결 실패"
-            );
-
-        case "schema":
-            return new Response(JSON.stringify({
-                unexpected_field: "invalid"
-            }), {
-                status: 200,
-                headers: {
-                    "Content-Type": "application/json"
-                }
-            });
-
-        default:
-            throw requestError("unknown", "알 수 없는 테스트");
-    }
-}
-
-// 합성 응답 시간 제한
-async function mockWithTimeout(testCase) {
-    let timer;
-
-    try {
-        return await Promise.race([
-            mockAdapter(testCase),
-            new Promise((_, reject) => {
-                timer = setTimeout(() => {
-                    reject(requestError(
-                        "timeout",
-                        "합성 응답 시간 초과"
-                    ));
-                }, 500);
-            })
-        ]);
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-// KST 날짜 고유키 생성
-function getMockDateKey(time) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-    }).formatToParts(new Date(time));
-
-    const values = Object.fromEntries(
-        parts.map((part) => [part.type, part.value])
-    );
-
-    return `${values.year}-${values.month}-${values.day}`;
-}
-
-// 합성 테스트 실행
 async function runDiagnostic(testCase) {
     if (diagnosticBusy) return;
-
     if (testCase === "reset") {
-        diagnostic = newDiagnosticState();
+        diagnostic = t04.resetEvaluationState();
+        diagnosticLogs.length = 0;
         renderDiagnostic();
         return;
     }
 
+    const name = fixtureNames[testCase];
+    if (!name) return;
     diagnosticBusy = true;
-
-    document.querySelectorAll("[data-case]").forEach((button) => {
-        button.disabled = true;
-    });
-
+    document.querySelectorAll("[data-case]").forEach(button => button.disabled = true);
     try {
-        const response = await mockWithTimeout(testCase);
-        const ticker = await validateTickerResponse(response);
-
-        const mockTime = mockCases[testCase].date;
-        const dateKey = getMockDateKey(mockTime);
-
-        const record = {
-            date: dateKey,
-            value: ticker.trade_price,
-            unit: "KRW",
-            source_time: new Date(
-                ticker.trade_timestamp
-            ).toISOString(),
-            retrieved_at: mockTime,
-            data_type: "synthetic"
-        };
-
-        diagnostic.lastGood = record;
-
-        // 같은 날짜는 갱신, 다음 날짜는 새 기록
-        diagnostic.records.set(dateKey, record);
-
-        diagnostic.status = "FRESH";
-        diagnostic.errorCode = "none";
-        diagnostic.message = "정상 응답 수신 및 저장 성공";
-
-    } catch (error) {
-        diagnostic.errorCode = error.code || "unknown";
-
-        diagnostic.status = diagnostic.lastGood
-            ? "STALE"
-            : "ERROR";
-
-        const action = errorActions[diagnostic.errorCode] || error.message;
-
-        diagnostic.message = diagnostic.lastGood
-            ? action + " 마지막 정상값을 유지합니다."
-            : action + " 저장된 정상값이 없습니다.";
-
-    } finally {
-        diagnostic.logs.unshift({
-            testCase,
-            status: diagnostic.status,
-            code: diagnostic.errorCode,
-            count: diagnostic.records.size
+        const response = await fetch(`./fixtures/aleph-t04/fixtures/${name}.json`, {
+            cache: "no-store"
         });
+        if (!response.ok) throw new Error("fixture load");
+        const fixture = await response.json();
+        if (fixture.fixture_id !== "T04-" + name.toUpperCase() ||
+            fixture.contract_version !== "1.1.0") {
+            throw new Error("fixture contract");
+        }
 
-        diagnosticBusy = false;
+        // runFixture는 transport와 payload로 판정하며 expected는 읽지 않는다.
+        const next = t04.runFixture(diagnostic, fixture);
+        if (!t04.validateStatus(next.status)) throw new Error("status");
+        diagnostic = next;
+        const { freshness, error_code } = next.status;
+        diagnosticLogs.unshift(
+            `${fixture.fixture_id} | ${freshness.toUpperCase()} | error_code: ${error_code} | 기록 ${next.daily_readings.length}건`
+        );
+        diagnosticLogs.length = Math.min(20, diagnosticLogs.length);
         renderDiagnostic();
+    } catch {
+        // 로컬 파일 로딩 실패를 공식 합성 장애로 집계하지 않는다.
+        renderDiagnostic();
+        $("diag-message").textContent =
+            "공식 fixture를 재생하지 못했습니다. 파일 경로와 계약 버전을 확인하세요.";
+    } finally {
+        diagnosticBusy = false;
     }
 }
 
-// 장애 테스트 화면 갱신
 function renderDiagnostic() {
-    const status = $("diag-status");
+    const { current_reading: reading, daily_readings: rows, status, last_run: run } = diagnostic;
+    const freshness = status?.freshness ?? "idle";
+    const code = status?.error_code ?? "none";
+    $("diag-status").textContent = freshness.toUpperCase();
+    $("diag-status").className = freshness;
+    $("diag-last-price").textContent = reading
+        ? `${reading.normalized_value} ${reading.unit}` : "—";
+    $("diag-last-price").className = freshness === "stale" ? "stale" : "";
+    $("diag-last-time").textContent = reading ? formatTime(reading.fetched_at) + " KST" : "—";
+    $("diag-error").textContent = code;
+    $("diag-count").textContent = rows.length + "건";
 
-    status.textContent = diagnostic.status;
-    status.className = diagnostic.status.toLowerCase();
+    let message = "정상 응답을 먼저 재생하세요.";
+    if (freshness === "fresh") message = "합성 정상 응답 수신 및 저장 성공";
+    if (freshness === "stale") {
+        message = errorActions[code];
+        if (run.retry_after_seconds != null) message += ` Retry-After: ${run.retry_after_seconds}초.`;
+        message += reading ? " 마지막 정상값 유지 중 (STALE)." : " 저장된 정상값이 없습니다.";
+    }
+    $("diag-message").textContent = message;
 
-    $("diag-last-price").textContent = diagnostic.lastGood
-        ? won(diagnostic.lastGood.value)
-        : "—";
-
-    $("diag-last-time").textContent = diagnostic.lastGood
-        ? formatTime(diagnostic.lastGood.retrieved_at)
-        : "—";
-
-    $("diag-error").textContent = diagnostic.errorCode;
-
-    $("diag-count").textContent =
-        diagnostic.records.size + "건";
-
-    $("diag-message").textContent = diagnostic.message;
+    const current = rows.find(row => row.record_date === reading.record_date &&
+        row.signal_id === reading.signal_id);
+    const sourceTime = reading?.source_time ? formatTime(reading.source_time) + " KST" : "미제공";
+    $("diag-reading").textContent = current
+        ? `${reading.source_name} · 출처 시각 ${sourceTime} · ${reading.record_timezone} · ID ${current.record_id}`
+        : "";
+    const comparison = diagnostic.last_comparison;
+    const sign = comparison.direction === "increase" ? "+" : comparison.direction === "decrease" ? "-" : "";
+    $("diag-delta").textContent = comparison.state === "comparable"
+        ? `합성 전일 대비 ${sign}${comparison.magnitude} ${comparison.unit}` : "";
 
     const table = $("diag-records");
     table.replaceChildren();
-
-    const rows = [...diagnostic.records.values()]
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-    rows.forEach((record) => {
-        const row = document.createElement("tr");
-
-        [
-            record.date,
-            won(record.value),
-            record.unit
-        ].forEach((value) => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-
-        table.appendChild(row);
-    });
-
-    const logs = $("diag-log");
-    logs.replaceChildren();
-
-    diagnostic.logs.slice(0, 20).forEach((entry) => {
-        const item = document.createElement("li");
-
-        item.textContent =
-            `${entry.testCase} | ${entry.status} | ` +
-            `error_code: ${entry.code} | 기록 ${entry.count}건`;
-
-        logs.appendChild(item);
-    });
-
-    document.querySelectorAll("[data-case]").forEach((button) => {
-        button.disabled = diagnosticBusy;
-
-        if (button.dataset.case === "recover") {
-            button.disabled =
-                diagnosticBusy || diagnostic.errorCode === "none";
-
-            button.textContent =
-                diagnostic.errorCode === "none"
-                    ? "복구할 장애 없음"
-                    : "재시도 및 복구 (DEV-RECOVER-D2)";
+    for (const row of rows) {
+        const tr = table.insertRow();
+        for (const value of [row.record_date, row.normalized_value, row.unit]) {
+            tr.insertCell().textContent = value;
         }
+    }
+    $("diag-log").replaceChildren(...diagnosticLogs.map(text => {
+        const item = document.createElement("li");
+        item.textContent = text;
+        return item;
+    }));
+    document.querySelectorAll("[data-case]").forEach(button => {
+        button.disabled = button.dataset.case === "recover" && freshness !== "stale";
     });
 }
 
