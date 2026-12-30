@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MARKET SENTINEL</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo">M</div>
+            <span>MARKET<br>SENTINEL</span>
+        </div>
+
+        <nav class="navigation">
+            <button class="nav-button active" data-page="overview">
+                ▦ Overview
+            </button>
+
+            <button class="nav-button" data-page="diagnostics">
+                ◇ Diagnostics
+            </button>
+
+            <button class="nav-button" data-page="audit">
+                ≡ Audit
+            </button>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <header class="header">
+            <div>
+                <h1 id="page-title">Market Data Monitoring</h1>
+                <p>금융 데이터 모니터링</p>
+            </div>
+
+            <div class="header-actions">
+                <span id="status" class="status loading">LOADING</span>
+                <button id="refresh-button" class="refresh-button">
+                    ↻ 새로고침
+                </button>
+            </div>
+        </header>
+
+        <!-- Overview -->
+
+        <section id="overview" class="view">
+
+            <article class="panel price-panel">
+                <div>
+                    <h2>BTC / KRW</h2>
+                    <p id="price-note">최근 체결 가격</p>
+                    <strong id="current-price" class="price">—</strong>
+                    <p id="price-change">비교 기록 없음</p>
+                </div>
+
+                <div class="price-source">
+                    <span>데이터 출처</span>
+                    <strong>Upbit Public API</strong>
+                </div>
+            </article>
+
+            <section class="metrics">
+                <article class="panel metric">
+                    <label>API 응답 시간</label>
+                    <strong id="response-time">—</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>마지막 정상 조회</label>
+                    <strong id="last-success">—</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>데이터 경과 시간</label>
+                    <strong id="data-age">—</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>응답 스키마 검증</label>
+                    <strong id="schema-status">미검증</strong>
+                </article>
+            </section>
+
+            <section class="middle-grid">
+                <article class="panel">
+                    <h2>일별 가격 변화</h2>
+
+                    <canvas
+                        id="price-chart"
+                        aria-label="일별 가격 그래프">
+                    </canvas>
+
+                    <p id="chart-note"></p>
+                </article>
+
+                <article class="panel">
+                    <h2>Source Metadata</h2>
+
+                    <dl class="metadata">
+                        <dt>출처</dt>
+                        <dd>
+                            <a href="https://api.upbit.com/v1/ticker?markets=KRW-BTC"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                Upbit Public API
+                            </a>
+                        </dd>
+
+                        <dt>단위</dt>
+                        <dd>KRW</dd>
+
+                        <dt>출처 시각</dt>
+                        <dd id="source-time">—</dd>
+
+                        <dt>조회 시각</dt>
+                        <dd id="retrieved-time">—</dd>
+
+                        <dt>기준 시간대</dt>
+                        <dd>Asia/Seoul</dd>
+                    </dl>
+                </article>
+            </section>
+
+            <article class="panel">
+                <div class="section-header">
+                    <h2>Daily Records</h2>
+                    <span id="record-count" class="record-count">
+                        0 / 2건
+                    </span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>날짜 (KST)</th>
+                                <th>저장 가격</th>
+                                <th>변화량</th>
+                                <th>출처</th>
+                                <th>조회 시각</th>
+                            </tr>
+                        </thead>
+                        <tbody id="record-table"></tbody>
+                    </table>
+                </div>
+
+                <p id="history-note"></p>
+            </article>
+
+            <p id="system-message" role="status"></p>
+
+        </section>
+
+        <!-- Diagnostics -->
+
+        <section id="diagnostics" class="view" hidden>
+
+            <article class="panel">
+                <div class="section-header">
+                    <h2>Diagnostics — 장애 진단</h2>
+                    <span class="test-badge">DEV TEST MODE</span>
+                </div>
+
+                <p>
+                    자체 개발용 합성 데이터입니다.
+                    실제 API 및 실제 일별 기록에는 영향을 주지 않습니다.
+                </p>
+            </article>
+
+            <section class="metrics">
+                <article class="panel metric">
+                    <label>테스트 상태</label>
+                    <strong id="diag-status">IDLE</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>마지막 정상값</label>
+                    <strong id="diag-last-price">—</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>Error Code</label>
+                    <strong id="diag-error">none</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>합성 일별 기록</label>
+                    <strong id="diag-count">0건</strong>
+                </article>
+            </section>
+
+            <article class="panel diag-panel">
+                <h2>정상 응답 재생</h2>
+
+                <div class="diag-buttons">
+                    <button data-case="d1a">
+                        DEV-D1-A 정상 조회
+                    </button>
+
+                    <button data-case="d1b">
+                        DEV-D1-B 같은 날짜 조회
+                    </button>
+                </div>
+            </article>
+
+            <article class="panel diag-panel">
+                <h2>장애 시나리오</h2>
+
+                <div class="diag-buttons">
+                    <button data-case="timeout">응답 지연</button>
+                    <button data-case="denied">401 / 403 접근 거부</button>
+                    <button data-case="rate">429 호출 제한</button>
+                    <button data-case="offline">오프라인</button>
+                    <button data-case="schema">응답 형식 변경</button>
+                </div>
+            </article>
+
+            <article class="panel diag-panel">
+                <h2>상태 및 대응 안내</h2>
+
+                <p id="diag-message" role="status">
+                    정상 응답을 먼저 재생하여 기준값을 저장하세요.
+                </p>
+
+                <p>
+                    마지막 정상 조회:
+                    <span id="diag-last-time">—</span>
+                </p>
+
+                <div class="diag-buttons">
+                    <button
+                        class="recover-button"
+                        data-case="recover"
+                        disabled>
+                        재시도 및 복구 (DEV-RECOVER-D2)
+                    </button>
+
+                    <button data-case="reset">
+                        테스트 초기화
+                    </button>
+                </div>
+            </article>
+
+            <article class="panel diag-panel">
+                <h2>합성 일별 기록</h2>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>합성 날짜</th>
+                                <th>저장값</th>
+                                <th>단위</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="diag-records"></tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="panel diag-panel">
+                <h2>장애 및 복구 이력</h2>
+                <ul id="diag-log" class="diag-log"></ul>
+            </article>
+
+        </section>
+
+        <!-- Audit -->
+
+        <section id="audit" class="view" hidden>
+
+            <article class="panel">
+                <div class="section-header">
+                    <h2>Audit — 기록 및 무결성 검증</h2>
+
+                    <button id="audit-button" class="refresh-button">
+                        검증 다시 실행
+                    </button>
+                </div>
+
+                <p>
+                    실제 원본 응답, 저장값 및 화면 표시값을 비교합니다.
+                </p>
+            </article>
+
+            <section class="metrics">
+                <article class="panel metric">
+                    <label>실제 일별 기록</label>
+                    <strong id="audit-count">—</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>데이터 일치 여부</label>
+                    <strong id="audit-integrity">미검증</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>날짜 중복 검사</label>
+                    <strong id="audit-duplicate">미검증</strong>
+                </article>
+
+                <article class="panel metric">
+                    <label>변화량 계산 검증</label>
+                    <strong id="audit-delta">미검증</strong>
+                </article>
+            </section>
+
+            <article class="panel audit-panel">
+                <h2>데이터 무결성 대조</h2>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>날짜</th>
+                                <th>원본 가격</th>
+                                <th>저장값</th>
+                                <th>화면 표시값</th>
+                                <th>단위</th>
+                                <th>검증 결과</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="audit-table"></tbody>
+                    </table>
+                </div>
+
+                <p id="audit-message" role="status"></p>
+            </article>
+
+            <article class="panel audit-panel">
+                <h2>일별 변화량 재계산</h2>
+
+                <dl class="metadata">
+                    <dt>첫째 날 저장값</dt>
+                    <dd id="audit-first-price">—</dd>
+
+                    <dt>둘째 날 저장값</dt>
+                    <dd id="audit-second-price">—</dd>
+
+                    <dt>직접 계산한 변화량</dt>
+                    <dd id="audit-calculated-change">—</dd>
+
+                    <dt>직접 계산한 변화율</dt>
+                    <dd id="audit-calculated-rate">—</dd>
+
+                    <dt>화면값 일치 여부</dt>
+                    <dd id="audit-change-match">미검증</dd>
+                </dl>
+            </article>
+
+            <article class="panel audit-panel">
+                <h2>원본 응답 및 저장 정보</h2>
+                <div id="audit-raw"></div>
+            </article>
+
+            <article class="panel audit-panel">
+                <h2>보안 및 테스트 자료 검증</h2>
+
+                <dl class="metadata">
+                    <dt>공개 API 인증</dt>
+                    <dd>API Key 미사용</dd>
+
+                    <dt>비밀값 노출 검사</dt>
+                    <dd>미검증</dd>
+
+                    <dt>공식 fixture 검증</dt>
+                    <dd class="stale">자료 확보 대기</dd>
+
+                    <dt>데이터 저장 구분</dt>
+                    <dd>실제 기록 / 합성 테스트 분리</dd>
+                </dl>
+            </article>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

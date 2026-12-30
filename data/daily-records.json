@@ -1,0 +1,17 @@
+[
+    {
+        "date":  "2026-12-30",
+        "market":  "KRW-BTC",
+        "value":  65018000.00000000,
+        "unit":  "KRW",
+        "source":  "Upbit Public API",
+        "source_url":  "https://api.upbit.com/v1/ticker?markets=KRW-BTC",
+        "source_timestamp":  1798601547779,
+        "source_time":  "2026-12-30T12:32:27.7790000+09:00",
+        "retrieved_at":  "2026-12-30T12:32:29.3845330+09:00",
+        "timezone":  "Asia/Seoul",
+        "response_ms":  98,
+        "raw_file":  "data/raw/2026-12-30.json",
+        "data_type":  "real"
+    }
+]
