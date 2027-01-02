@@ -1,2 +1,5 @@
 # Preserve the original ALEPH package bytes on checkout.
 fixtures/aleph-t04/** -text
+
+data/daily-records.json -text
+data/raw/** -text

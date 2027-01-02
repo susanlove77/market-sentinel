@@ -366,7 +366,7 @@ td:nth-child(2) { font-weight: 600; }
     tr + tr { margin-top: 10px; padding-top: 10px; }
     td:first-child::before { content: "날짜 (KST)"; }
     td:nth-child(2)::before { content: "저장 가격"; }
-    td:nth-child(3)::before { content: "변화량"; }
+    td:nth-child(3)::before { content: "이전 수집일 대비 변화량"; }
     td:nth-child(4)::before { content: "출처"; }
     td:nth-child(5)::before { content: "조회 시각"; }
     #diag-records td:first-child::before { content: "합성 날짜"; }
@@ -382,4 +382,92 @@ td:nth-child(2) { font-weight: 600; }
     #overview .metric { grid-template-columns: 1fr; }
     .metric strong { font-size: 15px; }
     .metric { padding: 10px; }
+}
+
+
+/* MARKET SENTINEL UI refinement */
+.nav-button {
+    position: relative;
+    gap: 14px;
+    transition: background-color .18s, border-color .18s;
+}
+
+.nav-label {
+    display: grid;
+    gap: 3px;
+    text-align: left;
+    min-width: 0;
+}
+
+.nav-label strong {
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.nav-label small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.nav-button.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 4px;
+    background: var(--accent);
+}
+
+#page-subtitle {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.test-badge {
+    color: #bca7ff;
+}
+
+#audit-calculated-change,
+#audit-calculated-rate {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#audit .audit-panel table th:nth-child(n+2):nth-child(-n+4),
+#audit-table td:nth-child(n+2):nth-child(-n+4) {
+    text-align: right;
+}
+
+@media (max-width: 960px) {
+    .nav-button {
+        flex: 1;
+    }
+    .nav-label {
+        text-align: center;
+    }
+    .nav-button.active::before {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .nav-button .icon {
+        display: none;
+    }
+    .nav-label strong {
+        font-size: 12px;
+    }
+    .nav-label small {
+        font-size: 11px;
+    }
+    .nav-button {
+        padding: 10px 3px;
+    }
+    #audit-calculated-change,
+    #audit-calculated-rate {
+        font-size: 16px;
+    }
 }

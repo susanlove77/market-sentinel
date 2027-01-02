@@ -1,8 +1,27 @@
-﻿# MARKET SENTINEL 검증 기록
+# MARKET SENTINEL 검증 기록
+
+## 2027-01-02 수정 후 회귀 검사
+
+Windows Chrome headless에서 로컬 파일을 요청 경로에 연결했다. 초기 조회와 새로고침은 모두 2027-01-02 보존 응답을 사용했다. 외부 통신은 차단했다. [35개 기준](T04-checklist.md)과 아래 기능 검사는 집계 단위가 다르다.
+
+| 대상 | 기대와 관찰 결과 | 판정 |
+|---|---|---|
+| Overview | 출처 정보 · Source Metadata, 일별 기록 · Daily Records, 이전 수집일 대비 변화량 확인 | PASS |
+| 정상 | D1-A 100 pt → D1-B 105 pt 같은 날짜 1건 → D2 120 pt 2건, 합성 전일 대비 +15 pt | PASS |
+| 장애 | 매번 초기화 및 D1-A/B 후 TIMEOUT, AUTH-401, RATE-429, OFFLINE, SCHEMA-BREAK 각각 timeout, auth, rate_limit, offline, schema_error 표시. 모두 STALE, 105 pt, 1건, 복구 활성 | PASS |
+| RECOVER-D2 | 5회 모두 FRESH / none, 120 pt, 2건, +15 pt | PASS |
+| 분리 | 합성 재생 전후 localStorage 동일, 공식 fixture 9종 사용 | PASS |
+| Audit | 2026-12-30 65,018,000 및 2027-01-02 64,162,000 KRW 원본·저장·화면 일치. -856,000 KRW, -1.32% | PASS |
+| UI | 세 메뉴, 새로고침, 진단·초기화 및 Audit 재실행. 390·320px에서 가로 넘침 없음, 이전 수집일 대비 변화량 라벨 확인. 콘솔 오류·예외·실패 요청 0건 | PASS |
+| Windows PowerShell 5.1 | 임시 스크립트 복사본에서 경로 고정 및 웹 요청 함수 대체. 빈 배열 → 1건, 기존 1건 → 2건, 같은 날 반복 → 2건 모두 평면 배열. 기존 중첩 입력과 세 번째 날짜 거부 | PASS |
+| SHA-256 | 공식 17개 manifest 일치, 실제 3개 포함 전후 20개 동일 | PASS |
+| 외부 검증 | 이번 실시간 재조회, 실제 모바일 기기, 공개 배포, 공식 영수증 대조 미실행 | PENDING |
+
+## 과거 실행 기록
 
 2026-12-30 KST · Windows · Edge 159 headless · 임시 프로필과 로컬 file URL에서 파일 읽기를 허용했다. DevTools Protocol로 DOM, 저장소, Network, Runtime과 Log를 확인했다. 배포 환경과 실기기 검사는 포함하지 않는다.
 
-현재 [35개 기준](T04-checklist.md)의 로컬 판정은 PASS 20, PENDING 15다. 아래 공식 실행과 이전 개발용 기록을 구분한다.
+당시 [35개 기준](T04-checklist.md)의 로컬 판정은 PASS 20, PENDING 15다. 아래 공식 실행과 이전 개발용 기록을 구분한다.
 
 ## 공식 fixture 1.1.0 최종 회귀 검사
 

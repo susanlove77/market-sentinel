@@ -47,6 +47,14 @@ document.querySelectorAll(".nav-button").forEach((button) => {
 
         $("page-title").textContent = titles[button.dataset.page];
 
+        const subtitles = {
+            overview: "실시간 금융 데이터 모니터링",
+            diagnostics: "외부 API 장애 진단 및 복구",
+            audit: "데이터 기록 및 무결성 검증"
+        };
+
+        $("page-subtitle").textContent = subtitles[button.dataset.page];
+
         if (button.dataset.page === "overview") {
             drawChart();
         }
@@ -359,7 +367,7 @@ function renderRecords() {
             change >= 0 ? "positive" : "negative";
 
     } else {
-        changeText.textContent = "전일 비교 기록 없음";
+        changeText.textContent = "이전 수집일 기록 없음";
         changeText.className = "";
     }
 }
@@ -861,6 +869,10 @@ function auditChange() {
     $("audit-calculated-change").textContent = "—";
     $("audit-calculated-rate").textContent = "—";
 
+    for (const id of ["audit-calculated-change", "audit-calculated-rate"]) {
+        $(id).classList.remove("positive", "negative");
+    }
+
     if (records.length < 2) {
         showAuditStatus("audit-delta", "PENDING");
 
@@ -890,6 +902,11 @@ function auditChange() {
 
     $("audit-second-price").textContent = won(second.value);
     $("audit-calculated-change").textContent = won(difference);
+
+    for (const id of ["audit-calculated-change", "audit-calculated-rate"]) {
+        $(id).classList.toggle("positive", difference > 0);
+        $(id).classList.toggle("negative", difference < 0);
+    }
 
     $("audit-calculated-rate").textContent =
         percent.toFixed(2) + "%";

@@ -67,7 +67,14 @@ if (Test-Path $dailyPath) {
     $existing = Get-Content $dailyPath -Raw
 
     if (-not [string]::IsNullOrWhiteSpace($existing)) {
-        $records = @(ConvertFrom-Json -InputObject $existing)
+        $parsedRecords = ConvertFrom-Json -InputObject $existing
+        foreach ($item in $parsedRecords) {
+            # PowerShell can resolve .date and .value through a nested array.
+            if ($item -is [array] -or $null -eq $item.date -or $item.date -isnot [string] -or $null -eq $item.value) {
+                throw "Invalid existing daily record."
+            }
+            $records += $item
+        }
     }
 }
 

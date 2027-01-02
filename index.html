@@ -25,15 +25,15 @@
 
         <nav class="navigation">
             <button class="nav-button active" data-page="overview">
-                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Overview
+                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span class="nav-label"><strong>데이터 현황</strong><small>Overview</small></span>
             </button>
 
             <button class="nav-button" data-page="diagnostics">
-                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg> Diagnostics
+                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span class="nav-label"><strong>장애 진단 및 복구</strong><small>Diagnostics</small></span>
             </button>
 
             <button class="nav-button" data-page="audit">
-                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2h11l5 5v15H4zM14 2v6h6M8 12h8m-8 4h8M8 8h2"/></svg> Audit
+                <svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2h11l5 5v15H4zM14 2v6h6M8 12h8m-8 4h8M8 8h2"/></svg><span class="nav-label"><strong>무결성 검증</strong><small>Audit</small></span>
             </button>
         </nav>
     </aside>
@@ -41,7 +41,7 @@
     <main class="main">
         <header class="header">
             <div>
-                <h1 id="page-title">Market Data Monitoring</h1>
+                <div class="page-heading"><h1 id="page-title">Market Data Monitoring</h1><p id="page-subtitle">실시간 금융 데이터 모니터링</p></div>
                 <span class="live-label">실제 API · Upbit</span>
             </div>
 
@@ -113,7 +113,7 @@
                 </article>
 
                 <article class="panel">
-                    <h2>Source Metadata</h2>
+                    <h2>출처 정보 · Source Metadata</h2>
 
                     <dl class="metadata">
                         <dt>출처</dt>
@@ -142,7 +142,7 @@
 
             <article class="panel">
                 <div class="section-header">
-                    <h2>Daily Records</h2>
+                    <h2>일별 기록 · Daily Records</h2>
                     <span id="record-count" class="record-count">
                         0 / 2건
                     </span>
@@ -154,7 +154,7 @@
                             <tr>
                                 <th>날짜 (KST)</th>
                                 <th>저장 가격 (BTC / KRW)</th>
-                                <th>전일 대비 변화량</th>
+                                <th>이전 수집일 대비 변화량</th>
                                 <th>출처</th>
                                 <th>조회 시각</th>
                             </tr>
@@ -363,10 +363,10 @@
                     <dt>둘째 날 저장값</dt>
                     <dd id="audit-second-price">—</dd>
 
-                    <dt>직접 계산한 변화량</dt>
+                    <dt>이전 수집일 대비 변화량</dt>
                     <dd id="audit-calculated-change">—</dd>
 
-                    <dt>직접 계산한 변화율</dt>
+                    <dt>이전 수집일 대비 변화율</dt>
                     <dd id="audit-calculated-rate">—</dd>
 
                     <dt>화면값 일치 여부</dt>
